@@ -41,7 +41,7 @@ class ScriptedVehicle extends Vehicle:
 func _run(pack: Pack, level: LevelData, type: int) -> String:
 	var v := ScriptedVehicle.new()
 	v.rng.seed_with(1996)   # the Heli's hover drift (issue #26) is a random walk on the vehicle's own stream (stage S2, wiki 158): a fixed seed keeps the trace repeatable
-	v.team = "tan"
+	v.team = 0
 	v.setup(pack)
 	v.level = level
 	v.set_vehicle_type(type)

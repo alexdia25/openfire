@@ -74,7 +74,7 @@ func _run() -> void:
 		if only != "" and not String(p[0]).contains(only):
 			continue
 		var v := Vehicle.new()
-		v.team = "tan"
+		v.team = 0
 		v.colour = p[2]
 		v.setup(pack)
 		v.set_vehicle_type(p[1])

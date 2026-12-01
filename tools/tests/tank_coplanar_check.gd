@@ -16,7 +16,7 @@ func check(name: String, ok: bool, detail: String = "") -> void:
 func _init() -> void:
 	var pack := ModLoader.load_game_pack()
 	var v := Vehicle.new()
-	v.team = "tan"
+	v.team = 0
 	v.setup(pack)
 	v.set_vehicle_type(0)
 	var render := VehicleRender3D.new()

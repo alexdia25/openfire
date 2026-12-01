@@ -15,7 +15,7 @@ func check(name: String, ok: bool, detail: String = "") -> void:
 ## The shifts a renderer built for vehicle type `t` computes for its parts (in the descriptor's order).
 func _shifts(pack: Pack, t: int) -> Array:
 	var v := Vehicle.new()
-	v.team = "tan"
+	v.team = 0
 	v.setup(pack)
 	v.set_vehicle_type(t)
 	var render := VehicleRender3D.new()

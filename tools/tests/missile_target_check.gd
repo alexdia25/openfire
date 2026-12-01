@@ -77,7 +77,7 @@ func _init() -> void:
 	v.last_blocked_tile = Vector2i(-1, -1)
 	v.last_touched = null
 	var enemy := Vehicle.new()
-	enemy.team = "green" if v.team == "tan" else "tan"
+	enemy.team = 1 - v.team
 	enemy.setup(pack)
 	enemy.set_vehicle_type(0)
 	enemy.alive = true

@@ -30,7 +30,7 @@ func _init() -> void:
 	check("no live enemy at all -> no indicator", mc._compute_direction_sector(mc.slots[0]) == -1)
 
 	var enemy := Vehicle.new()
-	enemy.team = "green"   # the other side: the cursor points at the other side's vehicle
+	enemy.team = 1   # the other side: the cursor points at the other side's vehicle
 	enemy.pack_path = "res://packs/original_pc"
 	enemy.setup(pack)
 	mc.enemy_vehicles.append(enemy)
@@ -59,7 +59,7 @@ func _init() -> void:
 
 	enemy.position = base + Vector2(dz[2] + 500.0, 0)   # back to due east, sector 2
 	var far := Vehicle.new()
-	far.team = "green"
+	far.team = 1
 	far.pack_path = "res://packs/original_pc"
 	far.setup(pack)
 	far.position = base + Vector2(0, dz[3] + 5000.0)   # much farther away, a DIFFERENT bearing (sector 4)

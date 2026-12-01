@@ -17,7 +17,7 @@ func _check(ok: bool, what: String) -> void:
 
 func _made(pack: Pack, type: int) -> Array:   # [vehicle, renderer]
 	var v := Vehicle.new()
-	v.team = "tan"
+	v.team = 0
 	v.setup(pack)
 	v.set_vehicle_type(type)
 	var r := VehicleRender3D.new()
