@@ -45,12 +45,9 @@ func _init() -> void:
 	_check(st._lobber_for(mc, ps, t, false) == 1, "a Jeep does: it is the means")
 	_check(st.wanted_vehicle(mc, ps) == 1, "so it takes a Jeep from the hangar")
 
-	# the level scene's half of a tile shot down (as tools/tests/ai_match_harness.gd does): without it a wall shot down comes back whole
-	var fallen: Array = []
-	mc.tile_destroyed.connect(func(f: Vector2i): fallen.append([f, level.get_coastal_id(f.x, f.y)]))
+	# a tile shot down takes its destroyed state in the match itself (TileCollapse, netplay N1, wiki document 196)
 	var broke := [false]
 	mc.target_hit.connect(func(_pool: String, f: Vector2i):
-		fallen.append([f, level.get_coastal_id(f.x, f.y)])
 		if f == t:
 			broke[0] = true)
 
@@ -65,9 +62,6 @@ func _init() -> void:
 			if c != mc and c.has_method("_process"):
 				c._process(dt)
 		mc._process(dt)
-		for f in fallen:
-			_apply_tile_destroyed(pack, level, mc, f[0], f[1])
-		fallen.clear()
 		var v := ps.vehicle
 		if v != null and v.last_blocked_tile == t:
 			rammed = true
@@ -82,26 +76,3 @@ func _init() -> void:
 
 	print("ai_jeep_gun_check: %d failure(s)" % failures)
 	quit(1 if failures > 0 else 0)
-
-
-## The level scene's half of a destroyed tile: its next state (a copy of ai_match_harness.gd's).
-func _apply_tile_destroyed(pack: Pack, level: LevelData, mc: MatchController, tile: Vector2i, coastal_id: int) -> void:
-	var e := pack.get_coastal_damage(coastal_id)
-	var next_id := int(e.get("destroyed_coastal", 0))
-	var offset := int(e.get("destroyed_art_offset", 0))
-	var art := level.get_art_id(tile.x, tile.y)
-	if next_id == 0:
-		level.set_coastal_id(tile.x, tile.y, 0)
-		art = offset & 0x7F
-	else:
-		var ne := pack.get_coastal_damage(next_id)
-		var base := int(ne.get("base_art", 255))
-		if base != 255:
-			art = base
-			if int(ne.get("flags", 0)) == 8:
-				art += level.get_variant(tile.x, tile.y)
-		level.set_coastal_id(tile.x, tile.y, next_id)
-		if offset != 0:
-			art = offset & 0x7F
-	level.set_art_id(tile.x, tile.y, art)
-	mc.tile_state_applied(tile)

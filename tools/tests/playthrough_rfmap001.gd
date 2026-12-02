@@ -1,7 +1,7 @@
 # Scripted playthrough of RFMAP001 through the real game logic (no rendering): a Tank shoots the building and its ruin, returns home, the
 # player becomes a Jeep, fetches the flag and carries it home. A crude tile-path autopilot stands in for the player. Run:
 #   godot --headless --path . --script tools/tests/playthrough_rfmap001.gd
-# Expect: "match finished true winner 0". The tile-state changes the scene applies at TILE_STATE are mimicked in _apply().
+# Expect: "match finished true winner 0". The tile-state changes at TILE_STATE are the match's own (TileCollapse, wiki document 196).
 extends SceneTree
 
 var mc: MatchController
@@ -26,8 +26,7 @@ func _init() -> void:
 	mc.setup(pack, level, "res://packs/original_pc", root)
 	mc.skip_start_hangar()   # this is a driving playthrough, not a test of the start-of-match hangar (issue #63)
 	v = mc.vehicle
-	mc.target_hit.connect(func(_id, t): _apply(t))
-	mc.tile_destroyed.connect(func(t): _apply(t))
+	# a building shot down takes its destroyed state in the match itself (TileCollapse, netplay N1, wiki document 196)
 	tsz = float(pack.tile_size_px)
 	var home := v.position
 	var target := (Vector2(75, 56) + Vector2(0.5, 0.5)) * tsz
@@ -93,18 +92,6 @@ func _init() -> void:
 		_step()
 	print("phase 4 home with the flag: ", ok, " at ", v.position, " match finished ", mc.match_finished, " winner ", mc.winner_idx)
 	quit()
-
-func _apply(t: Vector2i) -> void:
-	# what terrain_view_3d._apply_tile_destroyed does once the explosion script reaches TILE_STATE (immediately here)
-	var cid := level_ref.get_coastal_id(t.x, t.y)
-	var e := pack_ref.get_coastal_damage(cid)
-	var nxt := int(e.get("destroyed_coastal", 0))
-	level_ref.set_coastal_id(t.x, t.y, nxt)
-	if nxt != 0:
-		var base := int(pack_ref.get_coastal_damage(nxt).get("base_art", 255))
-		if base != 255:
-			level_ref.set_art_id(t.x, t.y, base)
-	mc.tile_state_applied(t)
 
 func _blocked_tile(x: int, y: int) -> bool:
 	if x < 0 or y < 0 or x >= level_ref.width or y >= level_ref.height:

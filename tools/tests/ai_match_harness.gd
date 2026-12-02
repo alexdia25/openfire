@@ -161,10 +161,8 @@ func _run_level(pack: Pack, id: String, ticks: int, root: Node, skill_of: Dictio
 		from = p
 	var r := {"land": not route.is_empty() and lg.tile_of(route[route.size() - 1]) == lg.tile_of(mc.slots[1].spawn_px), "route_px": route_px, "met": -1, "closest": INF, "stuck": 0, "searches": 0, "tiles": 0, "brain_ms": 0.0, "ms_per_tick": 0.0, "end": "", "stuck_long": false,
 		"shots": 0, "hits": 0, "kills": 0, "drones": 0, "drones_down": 0, "targets": 0, "flags": 0, "wins": 0, "plans": 0, "swaps": 0, "serves": 0, "mines": 0, "camp_ticks": 0, "camp_note": "", "stuck_note": "", "turret_shots": 0, "guns_down": 0, "winner": -1, "winner_skill": "", "ended_at": -1, "plan_ticks": [0, 0, 0], "per_skill": {}, "losses": {}}
-	# the level scene's half of a destroyed or crushed tile (TerrainView3D._apply_tile_destroyed / _clear_tile_decoration), applied after the
-	# tick: without it a tile shot down would never change
+	# the tiles shot down, counted (the match gives them their destroyed state itself since netplay N1, wiki document 196: TileCollapse)
 	var fallen: Array = []
-	var crushed: Array = []
 	mc.tile_destroyed.connect(func(t: Vector2i): fallen.append([t, level.get_coastal_id(t.x, t.y)]))
 	var skill_of_slot := func(ps: PlayerSlot) -> String: return (ps.controls as AIControls).brain.profile.id
 	var tally := func(skill: String, what: String) -> void:
@@ -179,7 +177,6 @@ func _run_level(pack: Pack, id: String, ticks: int, root: Node, skill_of: Dictio
 		for ps in mc.slots:   # pool "a" is player index 0's: the other side broke it
 			if (ps.vehicle.player_index() == 0) != (pool == "a"):
 				tally.call(skill_of_slot.call(ps), "targets"))
-	mc.tile_crushed.connect(func(t: Vector2i): crushed.append(t))
 	var tiles_down := [0]
 	var still := [0, 0]
 	var shots := [0, 0]
@@ -211,13 +208,8 @@ func _run_level(pack: Pack, id: String, ticks: int, root: Node, skill_of: Dictio
 				c._process(DT)
 		r.brain_ms += (Time.get_ticks_usec() - b0) / 1000.0
 		mc._process(DT)
-		for f in fallen:
-			_apply_tile_destroyed(pack, level, mc, f[0], f[1])
-			tiles_down[0] += 1
-		for t in crushed:
-			level.set_coastal_id(t.x, t.y, 0)
+		tiles_down[0] += fallen.size()
 		fallen.clear()
-		crushed.clear()
 		if drain > 0 and i % drain == drain - 1 and mc.slots[0].vehicle != null and is_instance_valid(mc.slots[0].vehicle):
 			var dv: Vehicle = mc.slots[0].vehicle
 			if i / drain % 2 == 0:
@@ -347,26 +339,3 @@ func _run_level(pack: Pack, id: String, ticks: int, root: Node, skill_of: Dictio
 	for c in root.get_children():
 		c.free()
 	return r
-
-
-## TerrainView3D._apply_tile_destroyed without the drawing: the destroyed tile takes its coastal entry's next id and art.
-func _apply_tile_destroyed(pack: Pack, level: LevelData, mc: MatchController, tile: Vector2i, coastal_id: int) -> void:
-	var e := pack.get_coastal_damage(coastal_id)
-	var next_id := int(e.get("destroyed_coastal", 0))
-	var offset := int(e.get("destroyed_art_offset", 0))
-	var art := level.get_art_id(tile.x, tile.y)
-	if next_id == 0:
-		level.set_coastal_id(tile.x, tile.y, 0)
-		art = offset & 0x7F
-	else:
-		var ne := pack.get_coastal_damage(next_id)
-		var base := int(ne.get("base_art", 255))
-		if base != 255:
-			art = base
-			if int(ne.get("flags", 0)) == 8:
-				art += level.get_variant(tile.x, tile.y)
-		level.set_coastal_id(tile.x, tile.y, next_id)
-		if offset != 0:
-			art = offset & 0x7F
-	level.set_art_id(tile.x, tile.y, art)
-	mc.tile_state_applied(tile)

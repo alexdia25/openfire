@@ -20,7 +20,7 @@ func _init() -> void:
 		var got: Array[String] = []
 		var conn := func(id, _at = null, _z = null): got.append(id)
 		mc.sound_at.connect(conn)   # a destroyed tile's sound comes from the tile (issue #22)
-		var t := Vector2i(200 + cid, 200)
+		var t := Vector2i(cid, 100)   # on the map: since netplay N1 the match gives the tile its destroyed state
 		mc._tile_hp[t] = 10   # bypass needing a real coastal shape at this synthetic tile
 		mc._damage_tile_fx(t, cid, 9999 << 16)
 		mc.sound_at.disconnect(conn)
